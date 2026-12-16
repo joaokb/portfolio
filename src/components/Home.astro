@@ -369,7 +369,7 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
   @media (max-width: 760px) {
     .intro {
     position: relative;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     /* no celular a bio fica na página Sobre: a faixa e o índice sobem para a primeira tela */
     .apresentacao {
@@ -558,7 +558,7 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
 
   @media (max-width: 760px) {
     .link {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     /* no toque a capa do canto já faz a prévia */
     .miniatura {
@@ -718,7 +718,7 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
   }
   @media (max-width: 760px) {
     .contato-grade {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   /* no celular o 04 só encosta de leve na base do carrossel */

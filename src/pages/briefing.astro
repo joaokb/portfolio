@@ -275,7 +275,7 @@ const WEB3FORMS = '390e328a-1fca-4fd8-bd78-0582d6d76203';
     border: 1px solid var(--tinta);
     padding: 0.7rem 1.4rem;
   }
-  .navegar button:hover,
+  .navegar button:hover:not(:disabled),
   .fim button:hover {
     background: var(--caneta);
     border-color: var(--caneta);
@@ -287,8 +287,12 @@ const WEB3FORMS = '390e328a-1fca-4fd8-bd78-0582d6d76203';
   .navegar .voltar:hover {
     color: var(--papel);
   }
+  /* enviando: cor de linha, texto grafite e cursor de espera, não só transparência */
   .navegar button:disabled {
-    opacity: 0.6;
+    color: var(--grafite);
+    background: var(--linha);
+    border-color: var(--linha);
+    cursor: progress;
   }
 
   .fim {

@@ -69,6 +69,12 @@ textarea {
   cursor: url('/cursor/texto.png?v=2') 16 16, text;
 }
 
+/* nada vaza para os lados (adesivo, imagem larga); clip, ao contrário de hidden, não quebra o sticky do cabeçalho */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   font-size: var(--t-base);
@@ -155,6 +161,18 @@ ul,
 ol {
   padding: 0;
   list-style: none;
+}
+
+/* título que quebra divide as linhas por igual, sem palavra sozinha embaixo */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* resposta ao clique (sem hover novo): o botão afunda 1px */
+button:active:not(:disabled) {
+  translate: 0 1px;
 }
 
 .pular {

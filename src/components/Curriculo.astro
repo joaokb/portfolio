@@ -284,7 +284,7 @@ const foto = perfil.foto ? medidas(perfil.foto) : {};
   /* só na tela: no PDF a largura do A4 é estreita, mas o layout deve continuar o de duas colunas */
   @media screen and (max-width: 760px) {
     .cabeca {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .foto {
       width: 7rem;
@@ -292,10 +292,10 @@ const foto = perfil.foto ? medidas(perfil.foto) : {};
     }
     .lista li,
     .duas .lista li {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .duas {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .acoes {
       justify-content: flex-start;
