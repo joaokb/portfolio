@@ -777,6 +777,39 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* Fim da página: o papel vira tinta enquanto o contato entra na tela (só onde o navegador
+     liga animação ao scroll e sem movimento reduzido; senão fica tudo como está) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .contato {
+        view-timeline: --contato block;
+      }
+      :global(html) {
+        timeline-scope: --contato;
+        animation: inverte linear both;
+        animation-timeline: --contato;
+        animation-range: entry 15% entry 75%;
+      }
+    }
+  }
+  /* registradas como cor para a troca ser gradual, não um salto no meio */
+  @property --papel { syntax: '<color>'; inherits: true; initial-value: #e4e5e0; }
+  @property --papel-fundo { syntax: '<color>'; inherits: true; initial-value: #d9dad4; }
+  @property --tinta { syntax: '<color>'; inherits: true; initial-value: #000; }
+  @property --grafite { syntax: '<color>'; inherits: true; initial-value: #5b5d57; }
+  @property --linha { syntax: '<color>'; inherits: true; initial-value: #bfc1ba; }
+  @property --caneta { syntax: '<color>'; inherits: true; initial-value: #1f2bd1; }
+  @keyframes inverte {
+    to {
+      --papel: #000;
+      --papel-fundo: #1b1b19;
+      --tinta: #e4e5e0;
+      --grafite: #a4a69f;
+      --linha: #3c3d39;
+      /* o azul caneta original some no preto; mesmo tom, mais claro */
+      --caneta: #8f96ff;
+    }
+  }
   /* no celular o 04 só encosta de leve na base do carrossel */
   @media (max-width: 760px) {
     .intro {
