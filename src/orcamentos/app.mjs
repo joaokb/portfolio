@@ -1,6 +1,6 @@
 // Editor da área de orçamentos. A página junta calculo.mjs + modelos.mjs + este arquivo num só <script type="module">
 // dentro do HTML protegido, por isso as funções deles (preco, documento, brl, PADRAO, MODELOS...) já estão no escopo.
-/* global preco, documento, brl, PADRAO, MODELOS, BRINDES, CONDICOES, NOME, CARGO, FOTO */
+/* global preco, documento, brl, PADRAO, MODELOS, BRINDES, CONDICOES, NOME, CARGO, FOTO, FAIXA */
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -170,11 +170,18 @@ function previa() {
 
   const paginas = [
     `<section class="pg pg-capa">
-      ${rodapeCapa}
-      ${FOTO ? `<figure class="capa-foto"><img src="${esc(FOTO)}" alt=""></figure>` : ''}
-      <p class="assina-grande" aria-hidden="true">${esc(NOME).replace(' ', '<br>')}</p>
-      ${CARGO ? `<p class="capa-cargo">${esc(CARGO)}</p>` : ''}
-      <p class="capa-projeto">Projeto de<br><span>${esc(doc.projeto) || '[nome do projeto]'}</span></p>
+      <p class="capa-sobre"><b>ORÇAMENTO ${esc(doc.ano)}</b><br><span>${esc(doc.capa)}</span></p>
+      <div class="capa-centro">
+        <div class="capa-id">
+          ${FOTO ? `<figure class="capa-foto"><img src="${esc(FOTO)}" alt=""></figure>` : ''}
+          <div>
+            <p class="capa-nome">${esc(NOME).replace(' ', '<span>')}</span></p>
+            ${CARGO ? `<p class="capa-cargo">${esc(CARGO)}</p>` : ''}
+          </div>
+        </div>
+        <p class="capa-projeto">Projeto de<br><span>${esc(doc.projeto) || '[nome do projeto]'}</span></p>
+      </div>
+      <p class="capa-faixa" aria-hidden="true">${[...FAIXA, ...FAIXA].map((f) => `<span>${esc(f)}</span>`).join('')}</p>
     </section>`,
     temPag2 &&
       `<section class="pg pg-escura pg-texto">

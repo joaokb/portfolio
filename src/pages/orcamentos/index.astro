@@ -5,12 +5,13 @@ import '@fontsource-variable/big-shoulders-display';
 import '@fontsource-variable/schibsted-grotesk';
 import '@fontsource/mrs-saint-delafield';
 import perfil from '../../data/perfil.json';
+import { ui } from '../../i18n';
 import calculo from '../../orcamentos/calculo.mjs?raw';
 import modelos from '../../orcamentos/modelos.mjs?raw';
 import app from '../../orcamentos/app.mjs?raw';
 
 const semExport = (s: string) => s.replace(/^export /gm, '').replace(/^import .*$/gm, '');
-const dados = { NOME: perfil.nome ?? 'João Kavalchuk', CARGO: perfil.cargo, FOTO: perfil.foto };
+const dados = { NOME: perfil.nome ?? 'João Kavalchuk', CARGO: perfil.cargo, FOTO: perfil.foto, FAIXA: ui.pt.faixa };
 const script = `${Object.entries(dados).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n')}\n${semExport(calculo)}\n${semExport(modelos)}\n${app}`;
 ---
 
@@ -246,16 +247,27 @@ const script = `${Object.entries(dados).map(([k, v]) => `const ${k} = ${JSON.str
   .pg mark { background: var(--caneta); color: var(--branco); padding: 0 .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .pg-escura { background: var(--tinta); color: var(--papel); }
   .assina-grande { font: 900 5.6em/.86 var(--display); text-transform: uppercase; margin: auto 0 !important; }
-  .pg-capa { background: var(--caneta); color: var(--branco); }
-  .pg-capa .assina-grande { position: relative; margin: auto 0 .25em !important; font-size: 6.2em; }
-  .capa-foto { position: absolute; top: 15%; right: 0; width: 56%; height: 58%; margin: 0; background: var(--caneta); overflow: hidden; }
-  /* duotone: foto em cinza multiplicada sobre o azul caneta */
-  .capa-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: grayscale(1) contrast(1.25) brightness(1.1); mix-blend-mode: multiply; display: block; }
-  .capa-cargo { position: relative; font: 600 1.25em/1 var(--texto); margin-bottom: auto !important; padding-top: .7em; border-top: 1px solid var(--branco); width: 45%; }
+  /* capa: papel, foto quadrada com moldura azul, nome em dois pesos e a faixa de serviços no pé (como o cartão do site) */
+  .pg-capa { padding-bottom: 0; border-top: .7em solid var(--caneta); }
+  .capa-centro { margin: auto 0; display: grid; gap: 2.2em; }
+  .capa-id { display: flex; align-items: center; gap: 1.4em; }
+  .capa-foto { flex: none; width: 34%; aspect-ratio: 1; margin: 0; border: .35em solid var(--caneta); background: var(--tinta); }
+  .capa-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: grayscale(1) contrast(1.1); display: block; }
+  .capa-nome { font: 900 4.4em/.86 var(--display); text-transform: uppercase; margin: 0; }
+  .capa-nome span { display: block; font-weight: 200; }
+  .capa-cargo { font: 600 1.15em/1 var(--texto); color: var(--grafite); margin-top: .9em !important; }
+  .pg .capa-faixa {
+    margin: 0 -12.5%; background: var(--caneta); color: var(--branco); padding: 1.1em 0;
+    font: 700 1.5em/1 var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden;
+    display: flex; justify-content: center;
+  }
+  .capa-faixa span + span::before { content: '•'; margin: 0 .7em; }
   .capa-sobre { font-size: .9em; line-height: 1.5; }
+  .pg-capa .capa-sobre span { color: var(--grafite); }
   .capa-sobre b { font-weight: 700; }
   .capa-projeto { font: 600 1.6em/1.15 var(--texto); }
-  .capa-projeto span { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: .12em; text-underline-offset: .18em; }
+  .pg-capa .capa-projeto { margin-bottom: 2.2em !important; }
+  .capa-projeto span { text-decoration: underline; text-decoration-color: var(--caneta); text-decoration-thickness: .12em; text-underline-offset: .18em; }
   .pg-fim .fim-obrigado { font: 800 2.6em/1 var(--display); margin-bottom: 2em !important; }
   .pg-fim .fim-obrigado span { text-decoration: underline; text-decoration-color: var(--caneta); text-decoration-thickness: .1em; text-underline-offset: .15em; }
 
