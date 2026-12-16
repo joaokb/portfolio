@@ -787,6 +787,10 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
       :global(html) {
         timeline-scope: --contato;
         animation: inverte linear both;
+      }
+      /* regra separada: se ficar junto, o minificador põe a timeline dentro de `animation`
+         e o Edge descarta a declaração inteira */
+      :global(:root) {
         animation-timeline: --contato;
         animation-range: entry 15% entry 75%;
       }
