@@ -3,7 +3,6 @@
 // Protegida por senha no worker (worker/index.js). A lógica vai inline no HTML, porque /_astro/ é público.
 import '@fontsource-variable/big-shoulders-display';
 import '@fontsource-variable/schibsted-grotesk';
-import '@fontsource/marck-script';
 import perfil from '../../data/perfil.json';
 import { ui } from '../../i18n';
 import calculo from '../../orcamentos/calculo.mjs?raw';
@@ -292,7 +291,11 @@ const script = `${Object.entries(dados).map(([k, v]) => `const ${k} = ${JSON.str
   .orc-tab small { display: block; font-size: .7em; color: var(--grafite); }
   .notas { text-align: center; color: var(--grafite); font-size: .78em; font-style: italic; line-height: 1.5; }
   .orc-pe { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5em; align-items: end; margin-top: auto; }
-  .assin-nome { font: 400 2.9em/1.1 'Marck Script', cursive; letter-spacing: -.045em; word-spacing: -.2em; color: var(--caneta); border-bottom: 1px solid var(--tinta); padding: 0 0 .05em .1em; white-space: nowrap; }
+  /* Thesignature não tem acentos: o til do ã é o "~" da própria fonte, posto sobre a letra (app.mjs, assinatura()) */
+  @font-face { font-family: 'Thesignature'; src: url('/orcamentos/thesignature.ttf') format('truetype'); font-display: block; }
+  .assin-nome { font: 400 3.4em/1.15 'Thesignature', cursive; color: var(--caneta); border-bottom: 1px solid var(--tinta); padding: .15em 0 0 .05em; white-space: nowrap; }
+  .assin-nome .til { position: relative; }
+  .assin-nome .til::after { content: '~'; position: absolute; left: 55%; top: -.3em; translate: -50% 0; font-size: .85em; }
   .assin p:last-child { font-size: .8em; color: var(--grafite); margin-top: .3em; }
   .invest { text-align: center; display: grid; gap: .5em; }
   .invest .total { background: var(--caneta); color: var(--branco); padding: .45em; font-size: 1.15em; }

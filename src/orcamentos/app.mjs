@@ -151,6 +151,11 @@ const campos = (s) =>
     .replaceAll('{prazo}', doc.prazo?.trim() || '[prazo]')
     .replaceAll('{extra}', +doc.extra ? brl(+doc.extra) : '[valor da alteração extra]');
 const txt = (s) => fmt(campos(s));
+// a fonte da assinatura não tem letras acentuadas: ã/õ viram a letra + o "~" da fonte por cima (CSS .til); outros acentos caem
+const assinatura = (s) =>
+  [...String(s).normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '')]
+    .map((c, i, a) => (c === '\u0303' ? '' : a[i + 1] === '\u0303' ? `<span class="til">${esc(c)}</span>` : esc(c)))
+    .join('');
 
 function previa() {
   const d = documento(doc.itens, doc.preco, doc.desconto);
@@ -200,7 +205,7 @@ function previa() {
       </table>
       ${comNota.length ? `<div class="notas">${comNota.map((it, k) => `<p>${'*'.repeat(k + 1)}${txt(it.nota)}</p>`).join('')}</div>` : ''}
       <div class="orc-pe">
-        <div class="assin"><p class="assin-nome">${esc(NOME)}</p><p>${esc(CARGO)}</p></div>
+        <div class="assin"><p class="assin-nome" aria-label="${esc(NOME)}">${assinatura(NOME)}</p><p>${esc(CARGO)}</p></div>
         <div class="invest">
           <p><b>Investimento:</b></p>
           <p class="total">TOTAL: <b>${brl(d.total)}</b></p>
