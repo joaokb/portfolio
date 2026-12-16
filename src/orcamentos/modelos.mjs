@@ -23,14 +23,25 @@ export const PADRAO = {
 };
 
 // Modelo de documento por serviço (mesma ordem de PADRAO.jobs).
-// Nos textos, **assim** fica em negrito e ==assim== fica no quadro de destaque.
-const vazio = (nome) => ({ capa: nome.toUpperCase(), tituloServ: '', texto1: '', texto2: '', quadro: '', tituloDoc: '', itens: [] });
+// Nos textos, **assim** fica em negrito, ==assim== fica no destaque, {prazo} vira o campo Prazo e {extra} o valor da rodada extra.
+// Os textos de página 2 dos serviços fora o Branding são rascunhos para o João revisar; o prazo deles fica em branco.
+// Itens do tipo 'horas' aparecem no documento como "Incluso"; as horas são só estimativa interna, não vão para o PDF.
+const ALTERACOES = {
+  tipo: 'cortesia',
+  nome: 'Alterações',
+  qtd: 2,
+  nota: 'Alterações - É concedido 2 alterações grátis!\nApós isto, cada alteração extra custa {extra}.',
+};
+const modelo = (capa, tituloServ, texto1, texto2, quadro, tituloDoc) => ({
+  capa, prazo: '', tituloServ, texto1, texto2, quadro, tituloDoc, itens: [structuredClone(ALTERACOES)],
+});
 
 export const MODELOS = [
   {
     capa: 'BRANDING PROFISSIONAL',
+    prazo: '8 a 15 dias úteis',
     tituloServ: 'Projeto de Identidade Visual',
-    texto1: 'O serviço de criação de uma **Identidade Visual Completa** toma por volta de ==8 a 15 dias úteis== para ser concluído com muita dedicação e capricho.',
+    texto1: 'O serviço de criação de uma **Identidade Visual Completa** toma por volta de =={prazo}== para ser concluído com muita dedicação e capricho.',
     texto2: 'Todo projeto demanda, pesquisa de público-alvo e atualidades, isso é feito para que o resultado esteja coerente e embasado, **evitando clichês** e ideias irrelevantes.',
     quadro: 'O **logotipo** é o “ícone” que representa um negócio, já a **identidade visual** fará com que se identifique a marca mesmo quando o logo não estiver presente.',
     tituloDoc: 'Projeto de Criação de **Logo** e **ID Visual**',
@@ -48,20 +59,57 @@ export const MODELOS = [
         opcional: true,
         nota: 'Registro de anterioridade - opcional pago a parte',
       },
-      {
-        tipo: 'cortesia',
-        nome: 'Alterações',
-        qtd: 2,
-        nota: 'Alterações - É concedido 2 alterações grátis!\nApós isto, será cobrado o valor por hora para cada alteração necessária.',
-      },
+      structuredClone(ALTERACOES),
     ],
   },
-  vazio('Desenvolvimento de logotipo'),
-  vazio('Apresentações'),
-  vazio('KV de eventos'),
-  vazio('Criação de papelaria'),
-  vazio('Mídia off'),
-  vazio('Criação de uniforme esportivo'),
+  modelo(
+    'LOGOTIPO',
+    'Projeto de Logotipo',
+    'A criação de um **logotipo** toma por volta de =={prazo}== para ser concluída com dedicação e capricho.',
+    'Antes de desenhar, estudo o negócio, o público e os concorrentes, para que o símbolo seja **fácil de reconhecer** e funcione do cartão de visita à fachada.',
+    'O **logotipo** é a assinatura da marca. Ele precisa ser legível em tamanho pequeno, em uma cor só e em qualquer fundo.',
+    'Projeto de Criação de **Logotipo**',
+  ),
+  modelo(
+    'APRESENTAÇÕES',
+    'Projeto de Apresentação',
+    'A criação de uma **apresentação** toma por volta de =={prazo}==, contando o desenho dos slides e a revisão do conteúdo.',
+    'Organizo o conteúdo antes do visual: cada slide tem uma ideia, e a hierarquia deixa claro **o que o público precisa lembrar**.',
+    'Uma boa apresentação **sustenta a fala**, não compete com ela. O slide mostra; quem apresenta explica.',
+    'Projeto de **Apresentação**',
+  ),
+  modelo(
+    'KEY VISUAL',
+    'Projeto de Key Visual',
+    'A criação do **key visual** de um evento toma por volta de =={prazo}==, da ideia central até as primeiras peças.',
+    'O KV parte do tema e do público do evento, e é desenhado para se desdobrar em **todas as peças**: redes sociais, banners, credenciais e telão.',
+    'O **key visual** é a imagem que o público associa ao evento. Ele dá unidade a tudo o que for produzido depois.',
+    'Projeto de **Key Visual**',
+  ),
+  modelo(
+    'PAPELARIA',
+    'Projeto de Papelaria',
+    'A criação da **papelaria** toma por volta de =={prazo}==, incluindo a preparação dos arquivos para a gráfica.',
+    'Cada peça segue a identidade visual da marca e é pensada para o uso real: **formato, papel e acabamento** são definidos com você antes da arte final.',
+    'A **papelaria** é o contato físico do cliente com a marca. Um cartão bem feito passa cuidado antes da primeira conversa.',
+    'Projeto de Criação de **Papelaria**',
+  ),
+  modelo(
+    'MÍDIA OFF',
+    'Projeto de Mídia Off',
+    'A criação das peças de **mídia off** toma por volta de =={prazo}==, com os arquivos entregues no formato de cada veículo.',
+    'As peças são pensadas para serem lidas de longe e em poucos segundos: **uma mensagem por peça**, texto curto e contraste alto.',
+    'Outdoor, panfleto e cartaz disputam atenção na rua. O que funciona é a **ideia clara**, não o excesso de informação.',
+    'Projeto de **Mídia Off**',
+  ),
+  modelo(
+    'UNIFORME ESPORTIVO',
+    'Projeto de Uniforme',
+    'A criação de um **uniforme esportivo** toma por volta de =={prazo}==, do conceito ao arquivo para a confecção.',
+    'O desenho parte da identidade do time e segue o **molde da confecção** escolhida, para que a peça saia como foi aprovada.',
+    'O **uniforme** é a marca do time em campo. Ele precisa ser reconhecido de longe e ficar bem em quem veste.',
+    'Projeto de Criação de **Uniforme**',
+  ),
 ];
 
 // brindes da página 4 (proposta atual); cada um liga e desliga antes de enviar
@@ -75,4 +123,5 @@ export const CONDICOES = {
   parcelas: 'Opção de 50% no início e 50% na entrega!',
   pix: '(18) 99146-7500',
   desconto: 7,
+  extra: 0, // valor de cada alteração além das inclusas; o João define
 };

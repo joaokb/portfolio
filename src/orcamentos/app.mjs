@@ -21,9 +21,10 @@ const gravar = (k, v) => {
   } catch {}
 };
 
-const CAMPOS_MODELO = ['capa', 'tituloServ', 'texto1', 'texto2', 'quadro', 'tituloDoc', 'itens'];
+const CAMPOS_MODELO = ['capa', 'prazo', 'tituloServ', 'texto1', 'texto2', 'quadro', 'tituloDoc', 'itens'];
 let cfg = ler('kb-orc-cfg', clone(PADRAO));
-let modelos = ler('kb-orc-modelos', clone(MODELOS));
+// v2: os modelos e o rascunho da v1 citavam o valor por hora
+let modelos = ler('kb-orc-modelos-v2', clone(MODELOS));
 const novoDoc = (s) => ({
   servico: s,
   cliente: '',
@@ -35,8 +36,9 @@ const novoDoc = (s) => ({
   mostrarBrindes: true,
   ...clone(modelos[s]),
 });
-let doc = ler('kb-orc-doc', null) ?? novoDoc(0);
-const salvarDoc = () => gravar('kb-orc-doc', doc);
+let doc = ler('kb-orc-doc-v2', null) ?? novoDoc(0);
+const salvarDoc = () => gravar('kb-orc-doc-v2', doc);
+const textosDoServico = () => clone(Object.fromEntries(CAMPOS_MODELO.map((k) => [k, doc[k]])));
 
 /* ───────── calculadora ───────── */
 let textoCopia = '';
@@ -115,10 +117,10 @@ function montarItens() {
       (it, i) => `<fieldset class="item"><legend>Item ${i + 1}</legend>
   <div class="linha2">
     <label>Tipo<select data-item="${i}" data-k="tipo">
-      ${['horas', 'fixo', 'cortesia'].map((t) => `<option${t === it.tipo ? ' selected' : ''} value="${t}">${{ horas: 'Horas', fixo: 'Valor fixo', cortesia: 'Cortesia' }[t]}</option>`).join('')}
+      ${['horas', 'fixo', 'cortesia'].map((t) => `<option${t === it.tipo ? ' selected' : ''} value="${t}">${{ horas: 'Incluso', fixo: 'Valor fixo', cortesia: 'Cortesia' }[t]}</option>`).join('')}
     </select></label>
     <label>Qtd<input type="number" min="0" step="1" value="${esc(it.qtd ?? 1)}" data-item="${i}" data-k="qtd"></label>
-    ${it.tipo === 'horas' ? `<label>Horas cada<input type="number" min="0" step="0.5" value="${esc(it.horas ?? 0)}" data-item="${i}" data-k="horas"></label>` : ''}
+    ${it.tipo === 'horas' ? `<label>Horas cada (só para você)<input type="number" min="0" step="0.5" value="${esc(it.horas ?? 0)}" data-item="${i}" data-k="horas"></label>` : ''}
     ${it.tipo === 'fixo' ? `<label>Valor (R$)<input type="number" min="0" step="10" value="${esc(it.valor ?? 0)}" data-item="${i}" data-k="valor"></label>` : ''}
   </div>
   <label>Serviço<input value="${esc(it.nome)}" data-item="${i}" data-k="nome"></label>
@@ -143,6 +145,13 @@ function montarBrindes() {
 }
 
 /* ───────── prévia A4 ───────── */
+// {prazo} e {extra} nos textos; sem valor, fica um aviso visível no lugar
+const campos = (s) =>
+  String(s ?? '')
+    .replaceAll('{prazo}', doc.prazo?.trim() || '[prazo]')
+    .replaceAll('{extra}', +doc.extra ? brl(+doc.extra) : '[valor da alteração extra]');
+const txt = (s) => fmt(campos(s));
+
 function previa() {
   const d = documento(doc.itens, doc.preco, doc.desconto);
   const comNota = doc.itens.filter((i) => i.nota?.trim());
@@ -154,13 +163,8 @@ function previa() {
   const linhas = doc.itens
     .map((it, i) => {
       const qtd = `${num(it.qtd ?? 1)}x`;
-      const [hora, total] =
-        it.tipo === 'horas'
-          ? [`${num(it.horas)}h`, `<b>${num((+it.qtd || 0) * (+it.horas || 0))}h</b>`]
-          : it.tipo === 'fixo'
-            ? ['x', `<b>${brl(+it.valor || 0)}</b>`]
-            : ['x', '<b>Cortesia</b>'];
-      return `<tr><td class="n">${i + 1}</td><td class="serv"><b>${esc(it.nome)}${ast(it)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</td><td>${qtd}</td><td>${hora}</td><td>${total}</td></tr>`;
+      const valor = it.tipo === 'fixo' ? brl(+it.valor || 0) : it.tipo === 'cortesia' ? 'Cortesia' : 'Incluso';
+      return `<tr><td class="n">${i + 1}</td><td class="serv"><b>${esc(it.nome)}${ast(it)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</td><td>${qtd}</td><td><b>${valor}</b></td></tr>`;
     })
     .join('');
 
@@ -173,23 +177,23 @@ function previa() {
     temPag2 &&
       `<section class="pg pg-escura pg-texto">
       <h2>${esc(doc.tituloServ)}</h2>
-      ${doc.texto1 ? `<p>${fmt(doc.texto1)}</p>` : ''}
-      ${doc.texto2 ? `<p>${fmt(doc.texto2)}</p>` : ''}
-      ${doc.quadro ? `<p class="quadro">${fmt(doc.quadro)}</p>` : ''}
+      ${doc.texto1 ? `<p>${txt(doc.texto1)}</p>` : ''}
+      ${doc.texto2 ? `<p>${txt(doc.texto2)}</p>` : ''}
+      ${doc.quadro ? `<p class="quadro">${txt(doc.quadro)}</p>` : ''}
       <p class="assina-pe">${esc(NOME)}</p>
     </section>`,
     `<section class="pg pg-orc">
       <header class="orc-cab"><span>Orçamento</span><span class="orc-cliente"><b>Cliente:</b> ${esc(doc.cliente) || '[cliente]'}</span></header>
-      <h2 class="orc-tit">${fmt(doc.tituloDoc)}</h2>
+      <h2 class="orc-tit">${txt(doc.tituloDoc)}</h2>
       <table class="orc-tab">
-        <thead><tr><th class="faixa" colspan="2">Serviços</th><th>Qtd</th><th>Hora</th><th>Total</th></tr></thead>
+        <thead><tr><th class="faixa" colspan="2">Serviços</th><th>Qtd</th><th>Valor</th></tr></thead>
         <tbody>${linhas}</tbody>
       </table>
-      ${comNota.length ? `<div class="notas">${comNota.map((it, k) => `<p>${'*'.repeat(k + 1)}${fmt(it.nota)}</p>`).join('')}</div>` : ''}
+      ${comNota.length ? `<div class="notas">${comNota.map((it, k) => `<p>${'*'.repeat(k + 1)}${txt(it.nota)}</p>`).join('')}</div>` : ''}
       <div class="orc-pe">
         <div class="assin"><p class="assin-nome">${esc(NOME)}</p><p>Diretor de arte</p></div>
         <div class="invest">
-          <p><b>Investimento:</b>${d.horas ? `<br>Total de ${num(d.horas)}h - ${brl(d.valorHora)}/h` : ''}</p>
+          <p><b>Investimento:</b></p>
           <p class="total">TOTAL: <b>${brl(d.total)}</b></p>
           ${doc.parcelas ? `<p class="parc">${esc(doc.parcelas)}</p>` : ''}
         </div>
@@ -218,7 +222,9 @@ function previa() {
     </section>`,
   ].filter(Boolean);
   $('#previa').innerHTML = paginas.join('');
-  $('#resumo-doc').textContent = `${paginas.length} páginas, ${num(d.horas)}h, total ${brl(d.total)}`;
+  $('#resumo-doc').textContent = `${paginas.length} páginas, total ${brl(d.total)}`;
+  // estimativa só para o João conferir se o preço cobre o tempo; não vai para o PDF
+  $('#estimativa').textContent = d.horas ? `Estimativa interna: ${num(d.horas)} h, ${brl(d.valorHora)} por hora.` : '';
 }
 
 function tudo() {
@@ -234,8 +240,10 @@ editor.addEventListener('input', (e) => {
   const valor = t.type === 'checkbox' ? t.checked : t.type === 'number' ? +t.value : t.value;
   if (t.id === 'servico') {
     // troca de serviço: carrega o modelo dele, mantém cliente, projeto, preço e condições
+    // as edições de cada serviço ficam guardadas: voltar a ele traz o texto editado, não o modelo
     const s = +t.value;
-    doc = { ...doc, servico: s, ...clone(modelos[s]) };
+    const rascunhos = { ...doc.rascunhos, [doc.servico]: textosDoServico() };
+    doc = { ...doc, servico: s, rascunhos, ...clone(rascunhos[s] ?? modelos[s]) };
     $('#base').value = cfg.jobs[s][1];
     preencherCampos();
     montarItens();
@@ -273,7 +281,7 @@ editor.addEventListener('click', async (e) => {
     doc.itens.splice(+b.dataset.remover, 1);
     montarItens();
   } else if (b.id === 'add-item') {
-    doc.itens.push({ tipo: 'horas', nome: '', qtd: 1, horas: 1 });
+    doc.itens.push({ tipo: 'horas', nome: '', qtd: 1, horas: 0 });
     montarItens();
   } else if (b.id === 'copiar') {
     try {
@@ -283,10 +291,11 @@ editor.addEventListener('click', async (e) => {
       aviso('Não foi possível copiar aqui.');
     }
   } else if (b.id === 'salvar-modelo') {
-    modelos[doc.servico] = clone(Object.fromEntries(CAMPOS_MODELO.map((k) => [k, doc[k]])));
-    gravar('kb-orc-modelos', modelos);
+    modelos[doc.servico] = textosDoServico();
+    gravar('kb-orc-modelos-v2', modelos);
     aviso(`Modelo de ${cfg.jobs[doc.servico][0]} salvo neste navegador.`);
   } else if (b.id === 'restaurar-modelo') {
+    if (!confirm('Trocar os textos e itens deste serviço pelo modelo salvo?')) return;
     Object.assign(doc, clone(modelos[doc.servico]));
     preencherCampos();
     montarItens();
@@ -324,7 +333,7 @@ $('#importar').addEventListener('change', async (e) => {
     if (!d.cfg?.jobs || !d.modelos || !d.doc) throw new Error('formato');
     ({ cfg, modelos, doc } = d);
     gravar('kb-orc-cfg', cfg);
-    gravar('kb-orc-modelos', modelos);
+    gravar('kb-orc-modelos-v2', modelos);
     montarCalculadora();
     preencherCampos();
     montarItens();

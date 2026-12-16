@@ -53,10 +53,11 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
         <label>Nome do projeto (capa)<input data-campo="projeto" placeholder="Identidade Visual Completa" /></label>
         <label>Subtítulo da capa<input data-campo="capa" /></label>
         <label>Preço do orçamento (R$)<input data-campo="preco" type="number" min="0" step="50" /></label>
-        <p class="nota">O valor da hora sai desse preço dividido pelas horas.</p>
+        <p id="estimativa" class="nota"></p>
 
         <h3>Página do serviço</h3>
-        <p class="nota">Use **texto** para negrito e ==texto== para o destaque. Sem nenhum texto, a página sai do documento.</p>
+        <p class="nota">O texto muda com o serviço escolhido na calculadora, e o que você editar fica guardado para aquele serviço. Use **texto** para negrito, ==texto== para o destaque e {'{prazo}'} para o prazo. Sem nenhum texto, a página sai do documento.</p>
+        <label>Prazo<input data-campo="prazo" placeholder="8 a 15 dias úteis" /></label>
         <label>Título<input data-campo="tituloServ" /></label>
         <label>Primeiro parágrafo<textarea rows="4" data-campo="texto1"></textarea></label>
         <label>Segundo parágrafo<textarea rows="4" data-campo="texto2"></textarea></label>
@@ -77,6 +78,8 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
           <label>PIX<input data-campo="pix" /></label>
           <label>Desconto à vista (%)<input data-campo="desconto" type="number" min="0" max="100" step="1" /></label>
         </div>
+        <label>Cada alteração extra (R$)<input data-campo="extra" type="number" min="0" step="10" /></label>
+        <p class="nota">Entra na nota das alterações, no lugar de {'{extra}'}.</p>
 
         <h3>Brindes</h3>
         <label class="marca"><input type="checkbox" data-campo="mostrarBrindes" /> Incluir a página de brindes</label>
