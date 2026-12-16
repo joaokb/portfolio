@@ -120,7 +120,7 @@ function preencherCampos() {
 function montarItens() {
   $('#itens').innerHTML = doc.itens
     .map(
-      (it, i) => `<fieldset class="item"><legend>Item ${i + 1}</legend>
+      (it, i, a) => `<fieldset class="item" data-pos="${i}"><legend><span class="alca" draggable="true" data-arrastar="${i}" title="Arraste para mudar a ordem" aria-hidden="true">⠿</span> Item ${i + 1}</legend>
   <div class="linha2">
     <label>Tipo<select data-item="${i}" data-k="tipo">
       ${['horas', 'fixo', 'cortesia'].map((t) => `<option${t === it.tipo ? ' selected' : ''} value="${t}">${{ horas: 'Incluso', fixo: 'Valor fixo', cortesia: 'Cortesia' }[t]}</option>`).join('')}
@@ -133,11 +133,55 @@ function montarItens() {
   <label>Subtítulo (opcional)<input value="${esc(it.sub)}" data-item="${i}" data-k="sub"></label>
   ${it.tipo === 'fixo' ? `<label class="marca"><input type="checkbox"${it.opcional ? ' checked' : ''} data-item="${i}" data-k="opcional"> Opcional, pago à parte (fica fora do total)</label>` : ''}
   <label>Nota de rodapé (opcional, ganha asterisco)<textarea rows="2" data-item="${i}" data-k="nota">${esc(it.nota)}</textarea></label>
-  <button type="button" class="fraco" data-remover="${i}">Remover item</button>
+  <div class="item-acoes">
+    <button type="button" class="fraco" data-mover="${i}" data-para="${i - 1}"${i === 0 ? ' disabled' : ''}>Subir</button>
+    <button type="button" class="fraco" data-mover="${i}" data-para="${i + 1}"${i === a.length - 1 ? ' disabled' : ''}>Descer</button>
+    <button type="button" class="fraco" data-remover="${i}">Remover item</button>
+  </div>
 </fieldset>`,
     )
     .join('');
 }
+
+// a ordem dos itens no editor é a ordem da tabela de preço
+function moverItem(de, para) {
+  if (de === para || para < 0 || para >= doc.itens.length) return;
+  doc.itens.splice(para, 0, ...doc.itens.splice(de, 1));
+  montarItens();
+  tudo();
+}
+
+// arrastar pela alça (mouse); no toque e no teclado ficam os botões Subir e Descer
+let arrastando = null;
+$('#itens').addEventListener('dragstart', (e) => {
+  const alca = e.target.closest?.('[data-arrastar]');
+  if (!alca) return;
+  arrastando = +alca.dataset.arrastar;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', '');
+  e.dataTransfer.setDragImage(alca.closest('.item'), 20, 20);
+  alca.closest('.item').classList.add('arrastando');
+});
+$('#itens').addEventListener('dragover', (e) => {
+  if (arrastando === null) return;
+  const alvo = e.target.closest('.item');
+  if (!alvo) return;
+  e.preventDefault();
+  document.querySelectorAll('#itens .sobre').forEach((f) => f !== alvo && f.classList.remove('sobre'));
+  alvo.classList.add('sobre');
+});
+$('#itens').addEventListener('drop', (e) => {
+  const alvo = e.target.closest('.item');
+  if (arrastando === null || !alvo) return;
+  e.preventDefault();
+  const de = arrastando;
+  arrastando = null;
+  moverItem(de, +alvo.dataset.pos);
+});
+$('#itens').addEventListener('dragend', () => {
+  arrastando = null;
+  document.querySelectorAll('#itens .arrastando, #itens .sobre').forEach((f) => f.classList.remove('arrastando', 'sobre'));
+});
 
 function montarBrindes() {
   $('#brindes').innerHTML = doc.brindes
@@ -297,6 +341,14 @@ editor.addEventListener('click', async (e) => {
     doc.preco = +b.dataset.usar;
     $('[data-campo="preco"]').value = doc.preco;
     aviso(`Preço do orçamento: ${brl(doc.preco)}.`);
+  } else if (b.dataset.mover) {
+    const de = +b.dataset.mover;
+    const para = +b.dataset.para;
+    moverItem(de, para);
+    // o foco segue o item; no topo ou no fim, vai para o botão que ainda funciona
+    const bs = [...document.querySelectorAll(`[data-pos="${para}"] [data-mover]`)];
+    const alvo = bs[para < de ? 0 : 1];
+    (alvo.disabled ? bs.find((x) => !x.disabled) : alvo)?.focus();
   } else if (b.dataset.remover) {
     doc.itens.splice(+b.dataset.remover, 1);
     montarItens();

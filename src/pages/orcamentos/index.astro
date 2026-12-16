@@ -227,6 +227,13 @@ const script = `${Object.entries(dados).map(([k, v]) => `const ${k} = ${JSON.str
   .ajustes label { grid-template-columns: 1fr 6rem; align-items: center; font-weight: 400; }
   #itens { display: grid; gap: .8rem; }
   .item legend { font: 700 1.1rem/1 var(--display); }
+  .alca { cursor: grab; color: var(--grafite); padding: 0 .2rem; user-select: none; }
+  .alca:hover { color: var(--caneta); }
+  .item.arrastando { opacity: .4; }
+  .item.sobre { border-color: var(--caneta); box-shadow: inset 0 0 0 1px var(--caneta); }
+  .item-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .item-acoes button { padding: .55rem .8rem; font-size: .85rem; }
+  .item-acoes button:disabled { opacity: .35; cursor: default; pointer-events: none; }
   .brinde-ed { display: grid; gap: .4rem; padding: .8rem; border: 1px solid var(--linha); }
 
   /* ───── documento A4 ───── */
