@@ -3,12 +3,15 @@
 // Protegida por senha no worker (worker/index.js). A lógica vai inline no HTML, porque /_astro/ é público.
 import '@fontsource-variable/big-shoulders-display';
 import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/mrs-saint-delafield';
+import perfil from '../../data/perfil.json';
 import calculo from '../../orcamentos/calculo.mjs?raw';
 import modelos from '../../orcamentos/modelos.mjs?raw';
 import app from '../../orcamentos/app.mjs?raw';
 
 const semExport = (s: string) => s.replace(/^export /gm, '').replace(/^import .*$/gm, '');
-const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExport(modelos)}\n${app}`;
+const dados = { NOME: perfil.nome ?? 'João Kavalchuk', CARGO: perfil.cargo, FOTO: perfil.foto };
+const script = `${Object.entries(dados).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n')}\n${semExport(calculo)}\n${semExport(modelos)}\n${app}`;
 ---
 
 <!doctype html>
@@ -21,82 +24,114 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
   </head>
   <body>
     <main id="editor" class="editor">
-      <h1>Orçamentos</h1>
-      <p class="nota">Tudo fica salvo neste navegador. Exporte um backup de vez em quando.</p>
-
-      <section class="bloco">
-        <h2>Calculadora</h2>
-        <label>Serviço<select id="servico"></select></label>
-        <label>Valor base (R$)<input id="base" type="number" min="0" step="50" inputmode="decimal" /></label>
-        <div id="fatores"></div>
-        <div class="linha2">
-          <label>Custos diretos (R$)<input id="custos" type="number" min="0" step="50" value="0" inputmode="decimal" /></label>
-          <label>Imposto (%)<input id="imposto" type="number" min="0" max="60" step="0.5" value="6" inputmode="decimal" /></label>
+      <header class="topo">
+        <div>
+          <h1>Orçamentos</h1>
+          <p id="resumo-doc" class="nota"></p>
         </div>
-        <p class="nota">Custos: impressão, fontes, imagens, terceiros, sem margem. O imposto é por dentro: o preço final já cobre a nota.</p>
-        <ul id="faixas" class="faixas" aria-live="polite"></ul>
-        <table class="detalhe"><tbody id="detalhe"></tbody></table>
-        <button type="button" id="copiar" class="fraco">Copiar cálculo</button>
-        <details>
-          <summary>Ajustar valores base e multiplicadores</summary>
-          <div id="ajustes" class="ajustes"></div>
-          <button type="button" id="reset-valores" class="fraco">Voltar aos valores iniciais</button>
-        </details>
-      </section>
+        <button type="button" id="imprimir">Salvar PDF</button>
+        <p id="aviso" class="aviso" role="status"></p>
+      </header>
 
-      <section class="bloco">
-        <h2>Documento</h2>
-        <div class="linha2">
-          <label>Cliente<input data-campo="cliente" /></label>
-          <label>Ano<input data-campo="ano" type="number" /></label>
+      <details class="etapa" open>
+        <summary>Preço</summary>
+        <div class="corpo">
+          <label>Serviço<select id="servico"></select></label>
+          <p class="nota">Trocar o serviço também troca os textos e os itens do documento.</p>
+          <div class="linha2">
+            <label>Valor base (R$)<input id="base" type="number" min="0" step="50" inputmode="decimal" /></label>
+            <label>Custos diretos (R$)<input id="custos" type="number" min="0" step="50" value="0" inputmode="decimal" /></label>
+            <label>Imposto (%)<input id="imposto" type="number" min="0" max="60" step="0.5" value="6" inputmode="decimal" /></label>
+          </div>
+          <div id="fatores" class="linha2"></div>
+          <p class="nota">Custos: impressão, fontes, imagens, terceiros, sem margem. O imposto é por dentro: o preço final já cobre a nota.</p>
+          <ul id="faixas" class="faixas" aria-live="polite"></ul>
+          <label class="destaque">Preço do orçamento (R$)<input data-campo="preco" type="number" min="0" step="50" /></label>
+          <p id="estimativa" class="nota"></p>
+          <details class="sub">
+            <summary>Ver a conta</summary>
+            <table class="detalhe"><tbody id="detalhe"></tbody></table>
+            <button type="button" id="copiar" class="fraco">Copiar cálculo</button>
+          </details>
+          <details class="sub">
+            <summary>Ajustar valores base e multiplicadores</summary>
+            <div id="ajustes" class="ajustes"></div>
+            <button type="button" id="reset-valores" class="fraco">Voltar aos valores iniciais</button>
+          </details>
         </div>
-        <label>Nome do projeto (capa)<input data-campo="projeto" placeholder="Identidade Visual Completa" /></label>
-        <label>Subtítulo da capa<input data-campo="capa" /></label>
-        <label>Preço do orçamento (R$)<input data-campo="preco" type="number" min="0" step="50" /></label>
-        <p id="estimativa" class="nota"></p>
+      </details>
 
-        <h3>Página do serviço</h3>
-        <p class="nota">O texto muda com o serviço escolhido na calculadora, e o que você editar fica guardado para aquele serviço. Use **texto** para negrito, ==texto== para o destaque e {'{prazo}'} para o prazo. Sem nenhum texto, a página sai do documento.</p>
-        <label>Prazo<input data-campo="prazo" placeholder="8 a 15 dias úteis" /></label>
-        <label>Título<input data-campo="tituloServ" /></label>
-        <label>Primeiro parágrafo<textarea rows="4" data-campo="texto1"></textarea></label>
-        <label>Segundo parágrafo<textarea rows="4" data-campo="texto2"></textarea></label>
-        <label>Quadro<textarea rows="3" data-campo="quadro"></textarea></label>
-
-        <h3>Orçamento</h3>
-        <label>Título da tabela<input data-campo="tituloDoc" /></label>
-        <div id="itens"></div>
-        <button type="button" id="add-item" class="fraco">Adicionar item</button>
-        <div class="linha2">
-          <button type="button" id="salvar-modelo" class="fraco">Salvar como modelo do serviço</button>
-          <button type="button" id="restaurar-modelo" class="fraco">Recarregar modelo</button>
+      <details class="etapa" open>
+        <summary>Cliente e capa</summary>
+        <div class="corpo">
+          <div class="linha2">
+            <label>Cliente<input data-campo="cliente" /></label>
+            <label>Ano<input data-campo="ano" type="number" /></label>
+          </div>
+          <label>Nome do projeto<input data-campo="projeto" placeholder="Identidade Visual Completa" /></label>
+          <label>Subtítulo da capa<input data-campo="capa" /></label>
         </div>
+      </details>
 
-        <h3>Condições</h3>
-        <label>Parcelamento<input data-campo="parcelas" /></label>
-        <div class="linha2">
-          <label>PIX<input data-campo="pix" /></label>
-          <label>Desconto à vista (%)<input data-campo="desconto" type="number" min="0" max="100" step="1" /></label>
+      <details class="etapa">
+        <summary>Página do serviço</summary>
+        <div class="corpo">
+          <p class="nota">O que você editar fica guardado para este serviço. Use **texto** para negrito, ==texto== para o destaque e {'{prazo}'} para o prazo. Sem nenhum texto, a página sai do documento.</p>
+          <div class="linha2">
+            <label>Prazo<input data-campo="prazo" placeholder="8 a 15 dias úteis" /></label>
+            <label>Título<input data-campo="tituloServ" /></label>
+          </div>
+          <label>Primeiro parágrafo<textarea rows="4" data-campo="texto1"></textarea></label>
+          <label>Segundo parágrafo<textarea rows="4" data-campo="texto2"></textarea></label>
+          <label>Quadro<textarea rows="3" data-campo="quadro"></textarea></label>
         </div>
-        <label>Cada alteração extra (R$)<input data-campo="extra" type="number" min="0" step="10" /></label>
-        <p class="nota">Entra na nota das alterações, no lugar de {'{extra}'}.</p>
+      </details>
 
-        <h3>Brindes</h3>
-        <label class="marca"><input type="checkbox" data-campo="mostrarBrindes" /> Incluir a página de brindes</label>
-        <div id="brindes"></div>
-      </section>
-
-      <section class="bloco acoes">
-        <p id="resumo-doc" class="nota"></p>
-        <button type="button" id="imprimir">Imprimir / salvar PDF</button>
-        <p class="nota">Na janela de impressão: destino "Salvar como PDF", margens "Nenhuma" e "Gráficos de fundo" ligado.</p>
-        <div class="linha2">
-          <button type="button" id="exportar" class="fraco">Exportar backup</button>
-          <label class="fraco arquivo">Importar backup<input id="importar" type="file" accept="application/json" /></label>
+      <details class="etapa">
+        <summary>Itens do orçamento</summary>
+        <div class="corpo">
+          <label>Título da tabela<input data-campo="tituloDoc" /></label>
+          <div id="itens"></div>
+          <button type="button" id="add-item" class="fraco">Adicionar item</button>
+          <div class="linha2">
+            <button type="button" id="salvar-modelo" class="fraco">Salvar como modelo do serviço</button>
+            <button type="button" id="restaurar-modelo" class="fraco">Recarregar modelo</button>
+          </div>
         </div>
-        <button type="button" id="novo" class="fraco">Novo orçamento</button>
-        <p id="aviso" class="nota" role="status"></p>
-      </section>
+      </details>
+
+      <details class="etapa">
+        <summary>Condições</summary>
+        <div class="corpo">
+          <label>Parcelamento<input data-campo="parcelas" /></label>
+          <div class="linha2">
+            <label>PIX<input data-campo="pix" /></label>
+            <label>Desconto à vista (%)<input data-campo="desconto" type="number" min="0" max="100" step="1" /></label>
+            <label>Cada alteração extra (R$)<input data-campo="extra" type="number" min="0" step="10" /></label>
+          </div>
+          <p class="nota">O valor da alteração extra entra na nota das alterações, no lugar de {'{extra}'}.</p>
+        </div>
+      </details>
+
+      <details class="etapa">
+        <summary>Brindes</summary>
+        <div class="corpo">
+          <label class="marca"><input type="checkbox" data-campo="mostrarBrindes" /> Incluir a página de brindes</label>
+          <div id="brindes"></div>
+        </div>
+      </details>
+
+      <details class="etapa">
+        <summary>Backup e novo orçamento</summary>
+        <div class="corpo">
+          <p class="nota">Tudo fica salvo neste navegador. Exporte um backup de vez em quando. Para o PDF: destino "Salvar como PDF", margens "Nenhuma" e "Gráficos de fundo" ligado.</p>
+          <div class="linha2">
+            <button type="button" id="exportar" class="fraco">Exportar backup</button>
+            <label class="fraco arquivo">Importar backup<input id="importar" type="file" accept="application/json" /></label>
+          </div>
+          <button type="button" id="novo" class="fraco">Novo orçamento</button>
+        </div>
+      </details>
     </main>
 
     <div id="previa" class="previa" aria-label="Prévia do documento"></div>
@@ -122,61 +157,81 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
     margin: 0;
     background: var(--papel);
     color: var(--tinta);
-    font: 15px/1.45 var(--texto);
+    font: 16px/1.5 var(--texto);
     display: grid;
-    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
     align-items: start;
   }
   :focus-visible { outline: 2px solid var(--caneta); outline-offset: 2px; }
 
-  /* ───── editor ───── */
-  .editor { padding: 1.5rem; display: grid; gap: 1.25rem; border-right: 1px solid var(--linha); min-height: 100vh; }
-  .editor h1 { font: 800 2.4rem/1 var(--display); margin: 0; }
-  .editor h2 { font: 700 1.5rem/1 var(--display); margin: 0 0 .25rem; }
-  .editor h3 { font: 700 1.15rem/1 var(--display); margin: 1rem 0 0; }
-  .bloco { display: grid; gap: .6rem; }
-  .bloco + .bloco { border-top: 1px solid var(--linha); padding-top: 1.25rem; }
-  .nota { color: var(--grafite); font-size: .85rem; margin: 0; }
-  label { display: grid; gap: .2rem; font-size: .85rem; color: var(--grafite); }
-  input, select, textarea {
-    font: inherit; color: var(--tinta); background: var(--branco);
-    border: 1px solid var(--linha); padding: .45rem .55rem; width: 100%; min-width: 0;
+  /* ───── painel ───── */
+  .editor { border-right: 1px solid var(--linha); min-height: 100vh; background: var(--branco); }
+  .topo {
+    position: sticky; top: 0; z-index: 2; background: var(--branco);
+    display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-items: center;
+    padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--linha);
   }
+  .topo h1 { font: 800 2.2rem/1 var(--display); margin: 0; }
+  .topo button { padding: .9rem 1.4rem; font-size: 1rem; }
+  .aviso { grid-column: 1 / -1; margin: 0; font-size: .9rem; color: var(--caneta); min-height: 0; }
+  .aviso:empty { display: none; }
+  .etapa { border-bottom: 1px solid var(--linha); }
+  .etapa > summary {
+    list-style: none; cursor: pointer; padding: 1.1rem 1.75rem;
+    font: 700 1.5rem/1 var(--display); display: flex; justify-content: space-between; align-items: center;
+  }
+  .etapa > summary::-webkit-details-marker { display: none; }
+  .etapa > summary::after { content: '+'; font: 400 1.6rem/1 var(--texto); color: var(--grafite); }
+  .etapa[open] > summary::after { content: '−'; }
+  .etapa > summary:hover { color: var(--caneta); }
+  .corpo { display: grid; gap: .9rem; padding: 0 1.75rem 1.6rem; }
+  .nota { color: var(--grafite); font-size: .9rem; margin: 0; }
+  label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; color: var(--tinta); }
+  input, select, textarea {
+    font: 400 1rem/1.4 var(--texto); color: var(--tinta); background: var(--branco);
+    border: 1px solid var(--linha); padding: .7rem .8rem; width: 100%; min-width: 0;
+  }
+  input:hover, select:hover, textarea:hover { border-color: var(--grafite); }
+  input:focus, select:focus, textarea:focus { border-color: var(--caneta); outline: 1px solid var(--caneta); }
   textarea { resize: vertical; }
-  .marca { display: flex; align-items: center; gap: .5rem; color: var(--tinta); }
-  .marca input { width: auto; }
-  .linha2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .6rem; align-items: end; }
-  #fatores { display: grid; gap: .6rem; }
+  .marca { display: flex; align-items: center; gap: .6rem; font-weight: 400; }
+  .marca input { width: 1.15rem; height: 1.15rem; accent-color: var(--caneta); }
+  .linha2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem; align-items: end; }
+  #fatores { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .destaque input { font: 700 1.6rem/1 var(--display); padding: .6rem .8rem; border-color: var(--caneta); }
   button, .arquivo {
-    font: 600 .9rem/1 var(--texto); padding: .7rem .9rem; cursor: pointer;
-    background: var(--tinta); color: var(--papel); border: 1px solid var(--tinta); text-align: center;
+    font: 600 .95rem/1 var(--texto); padding: .8rem 1rem; cursor: pointer;
+    background: var(--tinta); color: var(--branco); border: 1px solid var(--tinta); text-align: center;
   }
   button:hover { background: var(--caneta); border-color: var(--caneta); }
   .fraco { background: transparent; color: var(--tinta); border-color: var(--linha); }
-  .fraco:hover { background: var(--branco); color: var(--tinta); border-color: var(--tinta); }
+  .fraco:hover { background: var(--papel); color: var(--tinta); border-color: var(--tinta); }
   .arquivo input { display: none; }
-  .faixas { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .4rem; }
-  .faixas li { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; align-items: center; border: 1px solid var(--linha); padding: .55rem .7rem; }
-  .faixas li.rec { border-color: var(--caneta); }
+  .faixas { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  .faixas li { display: grid; gap: .45rem; align-content: start; border: 1px solid var(--linha); padding: .8rem; }
+  .faixas li.rec { border-color: var(--caneta); box-shadow: inset 0 0 0 1px var(--caneta); }
   .faixas span { color: var(--grafite); font-size: .85rem; }
-  .faixas b { grid-column: 1; font: 700 1.35rem/1 var(--display); }
-  .faixas li.rec b { color: var(--caneta); }
-  .faixas button { grid-column: 2; grid-row: 1 / 3; padding: .5rem .6rem; font-size: .8rem; }
-  .detalhe { border-collapse: collapse; font-size: .85rem; }
-  .detalhe td { padding: .25rem 0; border-bottom: 1px solid var(--linha); }
+  .faixas b { font: 700 1.25rem/1.05 var(--display); }
+  .faixas li.rec b, .faixas li.rec span { color: var(--caneta); }
+  .faixas button { padding: .55rem .5rem; font-size: .85rem; }
+  .sub summary { cursor: pointer; font-size: .9rem; color: var(--grafite); padding: .2rem 0; }
+  .sub summary:hover { color: var(--caneta); }
+  .sub[open] { display: grid; gap: .6rem; }
+  .detalhe { border-collapse: collapse; font-size: .9rem; width: 100%; }
+  .detalhe td { padding: .3rem 0; border-bottom: 1px solid var(--linha); }
   .detalhe td + td { text-align: right; font-variant-numeric: tabular-nums; }
   .detalhe tr:last-child td { font-weight: 700; border: 0; }
-  details summary { cursor: pointer; font-size: .9rem; padding: .3rem 0; }
-  .ajustes { display: grid; gap: .8rem; margin: .5rem 0; }
-  fieldset { border: 1px solid var(--linha); padding: .6rem; margin: 0; display: grid; gap: .45rem; min-width: 0; }
-  legend { font-weight: 600; font-size: .85rem; padding: 0 .3rem; }
-  .ajustes label { grid-template-columns: 1fr 5.5rem; align-items: center; }
-  .item legend { color: var(--grafite); }
-  .brinde-ed { display: grid; gap: .3rem; }
+  .ajustes { display: grid; gap: .8rem; }
+  fieldset { border: 1px solid var(--linha); padding: .9rem; margin: 0; display: grid; gap: .6rem; min-width: 0; }
+  legend { font-weight: 700; font-size: .9rem; padding: 0 .3rem; }
+  .ajustes label { grid-template-columns: 1fr 6rem; align-items: center; font-weight: 400; }
+  #itens { display: grid; gap: .8rem; }
+  .item legend { font: 700 1.1rem/1 var(--display); }
+  .brinde-ed { display: grid; gap: .4rem; padding: .8rem; border: 1px solid var(--linha); }
 
   /* ───── documento A4 ───── */
   .previa {
-    --pg: min(210mm, calc(100vw - 26rem - 4rem));
+    --pg: min(210mm, calc(100vw - 36rem - 4rem));
     padding: 2rem; display: grid; gap: 2rem; justify-content: center;
   }
   .pg {
@@ -191,10 +246,16 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
   .pg mark { background: var(--caneta); color: var(--branco); padding: 0 .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .pg-escura { background: var(--tinta); color: var(--papel); }
   .assina-grande { font: 900 5.6em/.86 var(--display); text-transform: uppercase; margin: auto 0 !important; }
+  .pg-capa { background: var(--caneta); color: var(--branco); }
+  .pg-capa .assina-grande { position: relative; margin: auto 0 .25em !important; font-size: 6.2em; }
+  .capa-foto { position: absolute; top: 15%; right: 0; width: 56%; height: 58%; margin: 0; background: var(--caneta); overflow: hidden; }
+  /* duotone: foto em cinza multiplicada sobre o azul caneta */
+  .capa-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: grayscale(1) contrast(1.25) brightness(1.1); mix-blend-mode: multiply; display: block; }
+  .capa-cargo { position: relative; font: 600 1.25em/1 var(--texto); margin-bottom: auto !important; padding-top: .7em; border-top: 1px solid var(--branco); width: 45%; }
   .capa-sobre { font-size: .9em; line-height: 1.5; }
   .capa-sobre b { font-weight: 700; }
   .capa-projeto { font: 600 1.6em/1.15 var(--texto); }
-  .capa-projeto span { text-decoration: underline; text-decoration-color: var(--caneta); text-decoration-thickness: .12em; text-underline-offset: .18em; }
+  .capa-projeto span { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: .12em; text-underline-offset: .18em; }
   .pg-fim .fim-obrigado { font: 800 2.6em/1 var(--display); margin-bottom: 2em !important; }
   .pg-fim .fim-obrigado span { text-decoration: underline; text-decoration-color: var(--caneta); text-decoration-thickness: .1em; text-underline-offset: .15em; }
 
@@ -219,7 +280,7 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
   .orc-tab small { display: block; font-size: .7em; color: var(--grafite); }
   .notas { text-align: center; color: var(--grafite); font-size: .78em; font-style: italic; line-height: 1.5; }
   .orc-pe { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5em; align-items: end; margin-top: auto; }
-  .assin-nome { font: 900 2.2em/.9 var(--display); text-transform: uppercase; border-bottom: 1px solid var(--tinta); padding-bottom: .2em; }
+  .assin-nome { font: 400 3.6em/1 'Mrs Saint Delafield', cursive; color: var(--caneta); border-bottom: 1px solid var(--tinta); padding: 0 0 .05em .1em; white-space: nowrap; }
   .assin p:last-child { font-size: .8em; color: var(--grafite); margin-top: .3em; }
   .invest { text-align: center; display: grid; gap: .5em; }
   .invest .total { background: var(--caneta); color: var(--branco); padding: .45em; font-size: 1.15em; }
@@ -233,9 +294,12 @@ const script = `const NOME = 'João Kavalchuk';\n${semExport(calculo)}\n${semExp
   .brinde-lista { list-style: none; padding: 0; margin: 1em 0; display: grid; gap: .7em; width: 100%; }
   .brinde-lista li { border: 1px solid var(--tinta); padding: 1.3em; font-size: 1.2em; border-bottom-width: .35em; border-bottom-color: var(--caneta); }
 
-  @media (max-width: 60rem) {
+  @media (max-width: 70rem) {
     body { grid-template-columns: minmax(0, 1fr); }
     .editor { border-right: 0; min-height: 0; }
+    .topo, .etapa > summary { padding-inline: 1rem; }
+    .corpo { padding-inline: 1rem; }
+    .faixas { grid-template-columns: minmax(0, 1fr); }
     .previa { --pg: calc(100vw - 2rem); padding: 1rem; }
   }
 

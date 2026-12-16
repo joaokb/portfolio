@@ -1,6 +1,6 @@
 // Editor da área de orçamentos. A página junta calculo.mjs + modelos.mjs + este arquivo num só <script type="module">
 // dentro do HTML protegido, por isso as funções deles (preco, documento, brl, PADRAO, MODELOS...) já estão no escopo.
-/* global preco, documento, brl, PADRAO, MODELOS, BRINDES, CONDICOES, NOME */
+/* global preco, documento, brl, PADRAO, MODELOS, BRINDES, CONDICOES, NOME, CARGO, FOTO */
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -169,9 +169,11 @@ function previa() {
     .join('');
 
   const paginas = [
-    `<section class="pg pg-escura pg-capa">
+    `<section class="pg pg-capa">
       ${rodapeCapa}
+      ${FOTO ? `<figure class="capa-foto"><img src="${esc(FOTO)}" alt=""></figure>` : ''}
       <p class="assina-grande" aria-hidden="true">${esc(NOME).replace(' ', '<br>')}</p>
+      ${CARGO ? `<p class="capa-cargo">${esc(CARGO)}</p>` : ''}
       <p class="capa-projeto">Projeto de<br><span>${esc(doc.projeto) || '[nome do projeto]'}</span></p>
     </section>`,
     temPag2 &&
@@ -191,7 +193,7 @@ function previa() {
       </table>
       ${comNota.length ? `<div class="notas">${comNota.map((it, k) => `<p>${'*'.repeat(k + 1)}${txt(it.nota)}</p>`).join('')}</div>` : ''}
       <div class="orc-pe">
-        <div class="assin"><p class="assin-nome">${esc(NOME)}</p><p>Diretor de arte</p></div>
+        <div class="assin"><p class="assin-nome">${esc(NOME)}</p><p>${esc(CARGO)}</p></div>
         <div class="invest">
           <p><b>Investimento:</b></p>
           <p class="total">TOTAL: <b>${brl(d.total)}</b></p>
