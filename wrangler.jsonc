@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     // endereço inexistente mostra a página 404.html do site
     "not_found_handling": "404-page",
-    "run_worker_first": ["/ir/*", "/numeros", "/numeros/*", "/briefing/enviar", "/briefings", "/briefings/*"]
+    "run_worker_first": ["/ir/*", "/numeros", "/numeros/*", "/briefing/enviar", "/briefings", "/briefings/*", "/orcamentos", "/orcamentos/*"]
   },
   // contagem de visitas e cliques da página /links, por mês
   "kv_namespaces": [{ "binding": "CLIQUES", "id": "461d9491103e403d8fa20e939992be31" }]

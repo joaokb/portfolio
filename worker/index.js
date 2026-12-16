@@ -14,6 +14,7 @@ export default {
     if (url.pathname.replace(/\/$/, '') === '/numeros') return numeros(req, env);
     if (url.pathname === '/briefing/enviar') return guardarBriefing(req, env);
     if (url.pathname.replace(/\/$/, '') === '/briefings') return briefings(req, env);
+    if (url.pathname === '/orcamentos' || url.pathname.startsWith('/orcamentos/')) return orcamentos(req, env);
     return env.ASSETS.fetch(req);
   },
 };
@@ -65,6 +66,21 @@ async function guardarBriefing(req, env) {
   const quando = new Date().toISOString();
   await env.CLIQUES.put(`b:${quando}:${crypto.randomUUID().slice(0, 8)}`, texto, { metadata: { marca, email, quando } });
   return Response.json({ ok: true });
+}
+
+// área de orçamentos: a página estática só sai depois da senha (a mesma de /numeros)
+async function orcamentos(req, env) {
+  if (!senhaOk(req, env)) {
+    return new Response('Acesso restrito.', {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Basic realm="Numeros", charset="UTF-8"', 'cache-control': 'no-store' },
+    });
+  }
+  const pagina = await env.ASSETS.fetch(req);
+  const res = new Response(pagina.body, pagina);
+  res.headers.set('cache-control', 'no-store');
+  res.headers.set('x-robots-tag', 'noindex, nofollow');
+  return res;
 }
 
 async function briefings(req, env) {
