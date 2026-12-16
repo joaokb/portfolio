@@ -87,6 +87,11 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
                     fetchpriority={!copia && i === 0 ? 'high' : 'auto'}
                     decoding="async"
                   />
+                  {/* o nome acessível já vem do alt; a legenda é só visual */}
+                  <span class="faixa-legenda" aria-hidden="true">
+                    <b>{p.data.title}</b>
+                    {p.data.discipline && <span>{p.data.discipline}</span>}
+                  </span>
                 </a>
               </li>
               );
@@ -322,12 +327,63 @@ const medalha = (nivel: string) => (({ Ouro: 'ouro', Prata: 'prata', Bronze: 'br
     width: auto;
     max-width: none;
     filter: grayscale(1);
-    transition: filter 0.3s;
+    transition:
+      filter 0.3s,
+      opacity 0.3s;
     background: var(--papel-fundo);
   }
   .faixa a:hover img,
   .faixa a:focus-visible img {
     filter: none;
+  }
+  .faixa a {
+    position: relative;
+    display: block;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .faixa-legenda {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.5rem;
+    max-width: calc(100% - 1rem);
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.45rem 0.6rem 0.5rem;
+    background: var(--tinta);
+    color: var(--papel);
+    border-radius: 2px;
+    opacity: 0;
+    translate: 0 0.3rem;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+    pointer-events: none;
+  }
+  .faixa-legenda b {
+    font: 700 var(--t-md) / 1 var(--display);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .faixa-legenda span {
+    font: 400 var(--t-sm) / 1.2 var(--texto);
+    color: var(--linha);
+  }
+  .faixa a:hover .faixa-legenda,
+  .faixa a:focus-visible .faixa-legenda {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .faixa-legenda {
+      translate: none;
+    }
+  }
+  /* com uma capa escolhida, as outras recuam */
+  .faixa:has(a:hover, a:focus-visible) a:not(:hover, :focus-visible) img {
+    opacity: 0.35;
   }
   @media (prefers-reduced-motion: reduce) {
     .faixa {
