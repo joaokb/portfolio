@@ -2,6 +2,9 @@
 // Rodapé de todas as telas (entra uma vez no layout Base). Quieto como o topo: nome, páginas e contato.
 import perfil from '../data/perfil.json';
 import links from '../data/links.json';
+// assinatura na fonte Thesignature: contorno das letras e, para animar, a linha central de cada traço
+// (gerada a partir da fonte; ordem da esquerda para a direita, a = início e t = duração, em fração do total)
+import assinatura from '../data/assinatura.json';
 import { ui, rota, type Lang } from '../i18n';
 
 interface Props {
@@ -47,6 +50,18 @@ const contatos = [
     }
   </ul>
   <p class="direitos secundario">© {new Date().getFullYear()} {perfil.nome}</p>
+  <!-- nome gigante cortado pela borda, com a assinatura por cima; a máscara desenha os traços como uma caneta -->
+  <div class="marca" aria-hidden="true">
+    <p class="marca-nome">{perfil.nome}</p>
+    <svg class="marca-assinatura" viewBox={assinatura.viewBox}>
+      <mask id="assinatura-caneta" maskUnits="userSpaceOnUse" x="-12" y="-800" width="4722" height="885">
+        <g fill="none" stroke="#fff" stroke-width={assinatura.largura} stroke-linecap="round" stroke-linejoin="round">
+          {assinatura.tracos.map((t) => <path d={t.d} pathLength="1" style={`--a:${t.a};--t:${t.t}`} />)}
+        </g>
+      </mask>
+      <path d={assinatura.glifos} mask="url(#assinatura-caneta)" />
+    </svg>
+  </div>
 </footer>
 
 <style>
@@ -80,6 +95,59 @@ const contatos = [
   .direitos {
     grid-column: 1 / -1;
   }
+  .marca {
+    grid-column: 1 / -1;
+    position: relative;
+    /* encosta na borda de baixo e nas laterais da página */
+    margin: 1rem calc(var(--margem) * -1) -2rem;
+    height: 13.5vw;
+    overflow: hidden;
+  }
+  .marca-nome {
+    font: 900 15.2vw / 0.8 var(--display);
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--linha);
+    /* espaço para o til do Ã, que passa da altura da linha */
+    padding-top: 2.2vw;
+    margin: 0;
+  }
+  .marca-assinatura {
+    position: absolute;
+    left: 50%;
+    top: 12%;
+    width: min(62%, 52rem);
+    aspect-ratio: 4722 / 885;
+    translate: -50% 0;
+    rotate: -4deg;
+    overflow: visible;
+    /* sempre o azul caneta forte, mesmo com o fundo invertido no fim da home */
+    fill: #1f2bd1;
+  }
+  /* com JS, cada traço espera escondido e é desenhado na sua vez, como a caneta passando:
+     traço por traço, cada um no seu tempo dentro dos 2,4s */
+  .marca[data-escrever] mask path {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  .marca[data-escrever].escrita mask path {
+    animation: tracar calc(var(--t) * 2.4s) linear calc(0.3s + var(--a) * 2.4s) both;
+  }
+  /* no fim, a assinatura fica inteira sem a máscara: nenhum fio de borda sobra cortado */
+  .marca[data-escrever].escrita .marca-assinatura > path {
+    animation: liberar 0s linear 2.8s forwards;
+  }
+  @keyframes tracar {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes liberar {
+    to {
+      mask: none;
+    }
+  }
   @media (max-width: 760px) {
     .rodape {
       /* páginas só com a largura que precisam: sobra espaço para o e-mail inteiro */
@@ -88,6 +156,9 @@ const contatos = [
     }
     .quem {
       grid-column: 1 / -1;
+    }
+    .marca-assinatura {
+      width: 80%;
     }
     /* em tela muito estreita o e-mail ainda pode quebrar, mas só como último recurso */
     .contato a {
@@ -100,3 +171,22 @@ const contatos = [
     }
   }
 </style>
+
+<script>
+  // a escrita só roda com movimento liberado; sem JS ou com movimento reduzido a assinatura já aparece pronta
+  document.addEventListener('astro:page-load', () => {
+    const marca = document.querySelector<HTMLElement>('.marca');
+    if (!marca || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    marca.setAttribute('data-escrever', '');
+    marca.classList.remove('escrita');
+    const obs = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        marca.classList.add('escrita');
+        obs.disconnect();
+      },
+      { threshold: 0.6 },
+    );
+    obs.observe(marca);
+  });
+</script>
