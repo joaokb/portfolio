@@ -1,0 +1,462 @@
+---
+import Base from '../layouts/Base.astro';
+import { secoes } from '../data/briefing';
+// Briefing de identidade visual para clientes. Só por link: fora do menu, do sitemap e do Google.
+// Envio: e-mail pelo Web3Forms (chave pública, feita para ficar no navegador) e cópia no KV pelo worker (/briefing/enviar).
+const WEB3FORMS = '390e328a-1fca-4fd8-bd78-0582d6d76203';
+---
+
+<Base title="Briefing de identidade visual, João Kavalchuk" description="Briefing para projetos de identidade visual com João Kavalchuk." noindex>
+  <section class="briefing">
+    <header class="cabeca">
+      <h1>Briefing de identidade visual</h1>
+      <p class="intro">Suas respostas são a base do projeto e serão lidas com atenção antes de qualquer traço. Quanto mais honesto e detalhado, mais forte o resultado.</p>
+      <ul class="fatos secundario">
+        <li>6 etapas, cerca de 10 a 15 minutos</li>
+        <li>Só as perguntas marcadas são obrigatórias</li>
+        <li>O rascunho fica salvo neste navegador</li>
+        <li>As respostas são confidenciais</li>
+      </ul>
+    </header>
+
+    <noscript><p class="aviso">Este formulário precisa de JavaScript. Se preferir, escreva para contato@joaokavalchuk.com.</p></noscript>
+
+    <form class="form" data-briefing data-chave={WEB3FORMS} novalidate>
+      <ol class="progresso" aria-label="Etapas">
+        {secoes.map((s, i) => <li data-passo={i} aria-current={i === 0 ? 'step' : undefined}><span>{i + 1}</span> {s.title}</li>)}
+      </ol>
+
+      <input type="text" name="site" class="visualmente-oculto" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      {
+        secoes.map((s, i) => (
+          <fieldset class="etapa" data-etapa={i} hidden={i > 0}>
+            <legend>
+              <span class="secundario">Etapa {i + 1} de {secoes.length}</span>
+              <span class="etapa-titulo">{s.title}</span>
+            </legend>
+            <p class="etapa-desc secundario">{s.desc}</p>
+
+            {s.questions.map((q) =>
+              q.type === 'radio' || q.type === 'chips' ? (
+                <fieldset class="pergunta">
+                  <legend>{q.label}{q.required && <span class="obrigatoria"> (obrigatória)</span>}</legend>
+                  {q.hint && <p class="dica secundario">{q.hint}</p>}
+                  <div class:list={['opcoes', q.type]}>
+                    {q.opts!.map((o) => (
+                      <label class="opcao">
+                        <input type={q.type === 'radio' ? 'radio' : 'checkbox'} name={q.id} value={o} />
+                        <span>{o}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <label class="pergunta">
+                  <span class="rotulo-q">{q.label}{q.required && <span class="obrigatoria"> (obrigatória)</span>}</span>
+                  {q.hint && <span class="dica secundario">{q.hint}</span>}
+                  {q.type === 'textarea' ? (
+                    <textarea name={q.id} rows="3" maxlength="4000" placeholder={q.ph} required={q.required} />
+                  ) : (
+                    <input type={q.type} name={q.id} maxlength="300" placeholder={q.ph} required={q.required} autocomplete={q.type === 'email' ? 'email' : 'off'} />
+                  )}
+                </label>
+              ),
+            )}
+          </fieldset>
+        ))
+      }
+
+      <p class="erro" data-erro role="alert"></p>
+      <div class="navegar">
+        <button type="button" class="voltar" data-voltar hidden>Voltar</button>
+        <button type="submit" data-avancar>Continuar</button>
+      </div>
+    </form>
+
+    <div class="fim" data-fim hidden tabindex="-1">
+      <h2>Briefing enviado</h2>
+      <p>Vou ler tudo com atenção antes de qualquer passo criativo e entro em contato em breve para alinharmos o projeto.</p>
+      <button type="button" data-baixar>Baixar resumo das respostas</button>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .briefing {
+    padding: clamp(2rem, 6vh, 3.5rem) var(--margem) clamp(4rem, 12vh, 7rem);
+    max-width: calc(44rem + 2 * var(--margem));
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 7vw, 4.2rem);
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .intro {
+    margin-top: 1rem;
+    font-size: var(--t-md);
+    line-height: 1.4;
+  }
+  .fatos {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    font-size: var(--t-sm);
+  }
+  .aviso {
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+
+  .form {
+    margin-top: clamp(2rem, 6vh, 3rem);
+  }
+  /* etapas: a atual em azul caneta, as feitas em tinta, as próximas em grafite */
+  .progresso {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.4rem;
+    font-size: var(--t-sm);
+    color: var(--grafite);
+  }
+  .progresso li {
+    padding-top: 0.5rem;
+    border-top: 3px solid var(--linha);
+    line-height: 1.25;
+  }
+  .progresso li.feito {
+    border-color: var(--tinta);
+    color: var(--tinta);
+  }
+  .progresso li[aria-current] {
+    border-color: var(--caneta);
+    color: var(--caneta);
+    font-weight: 600;
+  }
+  .progresso span {
+    font-weight: 600;
+  }
+  @media (max-width: 760px) {
+    /* no celular só a barra; o nome da etapa aparece no título logo abaixo */
+    .progresso li {
+      font-size: 0;
+    }
+  }
+
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .etapa > legend {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0;
+    margin-top: 2rem;
+    font-size: var(--t-sm);
+  }
+  .etapa-titulo {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  .etapa-desc {
+    margin-top: 0.6rem;
+    max-width: 36rem;
+  }
+
+  .pergunta {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 1.9rem;
+  }
+  .rotulo-q,
+  .pergunta > legend {
+    font-weight: 600;
+    padding: 0;
+  }
+  .obrigatoria {
+    font-weight: 420;
+    color: var(--caneta);
+  }
+  .dica {
+    font-size: var(--t-sm);
+  }
+  .pergunta input[type='text'],
+  .pergunta input[type='email'],
+  .pergunta textarea {
+    font: inherit;
+    color: var(--tinta);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--tinta);
+    border-radius: 0;
+    padding: 0.4rem 0;
+    resize: vertical;
+    width: 100%;
+  }
+  .pergunta ::placeholder {
+    color: var(--grafite);
+    opacity: 0.75;
+  }
+  .pergunta input:focus-visible,
+  .pergunta textarea:focus-visible {
+    outline: none;
+    border-bottom: 2px solid var(--caneta);
+  }
+  .pergunta [aria-invalid='true'] {
+    border-bottom: 2px solid var(--caneta);
+  }
+
+  /* opções: etiquetas com borda fina; marcada vira azul caneta */
+  .opcoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+  }
+  .opcao {
+    position: relative;
+  }
+  .opcao input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+  }
+  .opcao span {
+    display: block;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--tinta);
+    font-size: var(--t-sm);
+  }
+  .opcao input:checked + span {
+    background: var(--caneta);
+    border-color: var(--caneta);
+    color: var(--papel);
+  }
+  .opcao input:focus-visible + span {
+    outline: 2px solid var(--caneta);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .opcao:hover span {
+      border-color: var(--caneta);
+    }
+  }
+
+  .erro {
+    margin-top: 1.5rem;
+    color: var(--caneta);
+    font-weight: 600;
+  }
+  .erro:empty {
+    display: none;
+  }
+  .navegar {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 2.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--linha);
+  }
+  .navegar button,
+  .fim button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--papel);
+    background: var(--tinta);
+    border: 1px solid var(--tinta);
+    padding: 0.7rem 1.4rem;
+  }
+  .navegar button:hover,
+  .fim button:hover {
+    background: var(--caneta);
+    border-color: var(--caneta);
+  }
+  .navegar .voltar {
+    color: var(--tinta);
+    background: transparent;
+  }
+  .navegar .voltar:hover {
+    color: var(--papel);
+  }
+  .navegar button:disabled {
+    opacity: 0.6;
+  }
+
+  .fim {
+    margin-top: clamp(2rem, 6vh, 3rem);
+    padding-top: 1.5rem;
+    border-top: 3px solid var(--caneta);
+  }
+  .fim:focus {
+    outline: none;
+  }
+  .fim h2 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+    color: var(--caneta);
+  }
+  .fim p {
+    margin-top: 0.75rem;
+    max-width: 34rem;
+    font-size: var(--t-md);
+    line-height: 1.4;
+  }
+  .fim button {
+    margin-top: 1.5rem;
+  }
+</style>
+
+<script>
+  import { secoes } from '../data/briefing';
+
+  const RASCUNHO = 'kb-briefing';
+
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-briefing]');
+    if (!form) return;
+    const etapas = [...form.querySelectorAll<HTMLFieldSetElement>('[data-etapa]')];
+    const passos = [...form.querySelectorAll<HTMLElement>('[data-passo]')];
+    const voltar = form.querySelector<HTMLButtonElement>('[data-voltar]')!;
+    const avancar = form.querySelector<HTMLButtonElement>('[data-avancar]')!;
+    const erro = form.querySelector<HTMLElement>('[data-erro]')!;
+    const fim = document.querySelector<HTMLElement>('[data-fim]')!;
+    let atual = 0;
+
+    const respostas = () => {
+      const d = new FormData(form);
+      const r: Record<string, string | string[]> = {};
+      for (const s of secoes) for (const q of s.questions) r[q.id] = q.type === 'chips' ? d.getAll(q.id).map(String) : String(d.get(q.id) ?? '').trim();
+      return r;
+    };
+
+    const guardar = () => {
+      try {
+        localStorage.setItem(RASCUNHO, JSON.stringify({ r: respostas(), atual }));
+      } catch {}
+    };
+
+    const mostrar = (i: number, rolar = true) => {
+      atual = i;
+      etapas.forEach((e, n) => (e.hidden = n !== i));
+      passos.forEach((p, n) => {
+        p.classList.toggle('feito', n < i);
+        if (n === i) p.setAttribute('aria-current', 'step');
+        else p.removeAttribute('aria-current');
+      });
+      voltar.hidden = i === 0;
+      avancar.textContent = i === etapas.length - 1 ? 'Enviar briefing' : 'Continuar';
+      erro.textContent = '';
+      if (rolar) form.scrollIntoView({ block: 'start' });
+    };
+
+    // rascunho salvo: volta às respostas e à etapa onde a pessoa parou
+    try {
+      const salvo = JSON.parse(localStorage.getItem(RASCUNHO) ?? '{}');
+      for (const [id, v] of Object.entries(salvo.r ?? {})) {
+        for (const el of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${id}"]`)) {
+          if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) el.checked = ([] as unknown[]).concat(v).includes(el.value);
+          else el.value = String(v ?? '');
+        }
+      }
+      if (typeof salvo.atual === 'number' && salvo.atual < etapas.length) mostrar(salvo.atual, false);
+    } catch {}
+
+    form.addEventListener('input', (e) => {
+      (e.target as HTMLElement).removeAttribute('aria-invalid');
+      guardar();
+    });
+
+    // obrigatórias da etapa atual; o foco vai para a primeira que faltou
+    const valida = () => {
+      const faltando = [...etapas[atual].querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]')].filter((c) => !c.checkValidity());
+      faltando.forEach((c) => c.setAttribute('aria-invalid', 'true'));
+      if (!faltando.length) return true;
+      const c = faltando[0];
+      erro.textContent = c.type === 'email' && c.value ? 'Confira o e-mail.' : 'Preencha as perguntas obrigatórias desta etapa.';
+      c.focus();
+      return false;
+    };
+
+    voltar.addEventListener('click', () => mostrar(atual - 1));
+
+    const resumo = () => {
+      const r = respostas();
+      const linhas = ['BRIEFING DE IDENTIDADE VISUAL', ''];
+      secoes.forEach((s, i) => {
+        linhas.push(`${i + 1}. ${s.title.toUpperCase()}`, '');
+        for (const q of s.questions) {
+          const v = r[q.id];
+          linhas.push(q.label, Array.isArray(v) ? v.join(', ') || '(sem resposta)' : v || '(sem resposta)', '');
+        }
+      });
+      linhas.push(`Enviado em ${new Date().toLocaleString('pt-BR')}`);
+      return linhas.join('\n');
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!valida()) return;
+      if (atual < etapas.length - 1) return mostrar(atual + 1);
+
+      const r = respostas();
+      const marca = String(r.nome_marca);
+      const email = String(r.email);
+      const texto = resumo();
+      const isca = (form.elements.namedItem('site') as HTMLInputElement).value;
+      avancar.disabled = true;
+      avancar.textContent = 'Enviando...';
+      erro.textContent = '';
+
+      // e-mail e cópia no site em paralelo; basta um dar certo para o briefing não se perder
+      const pedir = (url: string, corpo: object) =>
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corpo) }).then(async (res) => {
+          if (!res.ok) throw new Error(String(res.status));
+          return res;
+        });
+      const [mail, copia] = await Promise.allSettled([
+        isca
+          ? Promise.resolve()
+          : pedir('https://api.web3forms.com/submit', {
+              access_key: form.dataset.chave,
+              subject: `Briefing de identidade visual: ${marca}`,
+              from_name: marca,
+              email,
+              message: texto,
+            }),
+        pedir('/briefing/enviar', { marca, email, texto, site: isca }),
+      ]);
+
+      if (mail.status === 'rejected' && copia.status === 'rejected') {
+        avancar.disabled = false;
+        avancar.textContent = 'Enviar briefing';
+        erro.textContent = 'Não foi possível enviar agora. Suas respostas continuam salvas: tente de novo em instantes.';
+        return;
+      }
+      try {
+        localStorage.removeItem(RASCUNHO);
+      } catch {}
+      form.hidden = true;
+      fim.hidden = false;
+      fim.focus();
+      fim.querySelector('[data-baixar]')!.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+        a.download = `briefing-${marca.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'identidade'}.txt`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    });
+  });
+</script>

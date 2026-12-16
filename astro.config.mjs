@@ -5,5 +5,6 @@ export default defineConfig({
   site: 'https://joaokavalchuk.com',
   trailingSlash: 'always',
   build: { format: 'directory' },
-  integrations: [sitemap()],
+  // /briefing/ é só por link (vai para clientes), fica fora do sitemap
+  integrations: [sitemap({ filter: (p) => !p.includes('/briefing/') })],
 });

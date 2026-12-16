@@ -2,6 +2,7 @@
 //   /ir/<id>      conta o clique e redireciona para o destino (lista em /links-destinos.json, gerada no build)
 //   /ir/_visita   recebe o aviso de visita enviado pela página /links (POST)
 //   /numeros      página privada com visitas e cliques por mês (senha no secret SENHA_NUMEROS)
+//   /briefing/enviar  guarda uma cópia do briefing de identidade visual (POST); /briefings lista, com a mesma senha
 // Contagem fica no KV CLIQUES, chave "n:<AAAA-MM>:<id>", com o número também nos metadados para listar sem ler um por um.
 
 const ROBO = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|slurp|curl|wget/i;
@@ -11,6 +12,8 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/ir/')) return ir(req, env, ctx, url);
     if (url.pathname.replace(/\/$/, '') === '/numeros') return numeros(req, env);
+    if (url.pathname === '/briefing/enviar') return guardarBriefing(req, env);
+    if (url.pathname.replace(/\/$/, '') === '/briefings') return briefings(req, env);
     return env.ASSETS.fetch(req);
   },
 };
@@ -38,6 +41,63 @@ async function ir(req, env, ctx, url) {
   if (!destino) return Response.redirect(new URL('/links/', url), 302);
   if (!robo) ctx.waitUntil(contar(env, id));
   return Response.redirect(new URL(destino, url), 302);
+}
+
+// Briefing de identidade visual (/briefing/): cópia de cada envio no KV, chave "b:<data ISO>:<aleatório>",
+// para nada se perder se o e-mail (Web3Forms, enviado pelo navegador) falhar. Lista em /briefings, com a mesma senha de /numeros.
+async function guardarBriefing(req, env) {
+  if (req.method !== 'POST') return new Response(null, { status: 405 });
+  if (!(req.headers.get('content-type') ?? '').includes('application/json')) return new Response(null, { status: 415 });
+  const bruto = await req.text();
+  if (bruto.length > 60000) return new Response(null, { status: 413 });
+  let d;
+  try {
+    d = JSON.parse(bruto);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  // campo isca: só robô preenche; responde como se tivesse dado certo
+  if (d.site) return Response.json({ ok: true });
+  const email = String(d.email ?? '').slice(0, 200);
+  const marca = String(d.marca ?? '').slice(0, 200);
+  const texto = String(d.texto ?? '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !marca || texto.length < 20) return new Response(null, { status: 422 });
+  const quando = new Date().toISOString();
+  await env.CLIQUES.put(`b:${quando}:${crypto.randomUUID().slice(0, 8)}`, texto, { metadata: { marca, email, quando } });
+  return Response.json({ ok: true });
+}
+
+async function briefings(req, env) {
+  if (!senhaOk(req, env)) {
+    return new Response('Acesso restrito.', {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Basic realm="Numeros", charset="UTF-8"', 'cache-control': 'no-store' },
+    });
+  }
+  const chaves = [];
+  let cursor;
+  do {
+    const r = await env.CLIQUES.list({ prefix: 'b:', cursor });
+    chaves.push(...r.keys);
+    cursor = r.list_complete ? undefined : r.cursor;
+  } while (cursor);
+  chaves.reverse();
+  // shortcut: lê os 30 mais recentes por inteiro; passa a paginar se juntar muitos briefings
+  const itens = await Promise.all(
+    chaves.slice(0, 30).map(async (k) => {
+      const m = k.metadata ?? {};
+      const texto = (await env.CLIQUES.get(k.name)) ?? '';
+      const data = new Date(m.quando ?? 0).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      return `<details><summary><b>${esc(m.marca ?? '')}</b> ${esc(m.email ?? '')} <span>${esc(data)}</span></summary><pre>${esc(texto)}</pre></details>`;
+    }),
+  );
+  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Briefings recebidos</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#e4e5e0;color:#000;max-width:46rem;margin:0 auto;padding:2rem 1rem}
+h1{font-size:1.6rem;margin:0 0 1.5rem}details{border-bottom:1px solid #bfc1ba;padding:.7rem 0}summary{cursor:pointer}summary span{color:#5b5d57}
+pre{white-space:pre-wrap;font:inherit;font-size:.95rem;margin:.8rem 0 0}</style>
+<h1>Briefings recebidos (${chaves.length})</h1>${itens.join('') || '<p>Nenhum briefing recebido ainda.</p>'}</html>`;
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 // compara sem revelar pelo tempo de resposta quantos caracteres batem

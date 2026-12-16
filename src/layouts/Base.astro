@@ -18,6 +18,8 @@ interface Props {
   image?: string;
   /** dados estruturados extras da página (CreativeWork do case, FAQPage do Sobre) */
   schema?: Record<string, unknown>[];
+  /** página só por link (briefing): fora do Google e sem versão em inglês */
+  noindex?: boolean;
 }
 // cor de destaque escolhida em perfil.json; todas passam de 4.5:1 de contraste sobre o papel
 // (lista em src/data/destaques.json, usada também por scripts/gerar-og.mjs)
@@ -37,6 +39,7 @@ const {
     : `${perfil.nome}, diretor de arte e designer em ${perfil.cidade}. 7 anos em publicidade, com campanhas, identidade visual e design gráfico.`,
   image,
   schema = [],
+  noindex = false,
 } = Astro.props;
 const site = Astro.site!;
 const url = new URL(Astro.url.pathname, site);
@@ -92,9 +95,16 @@ const dados = {
     <meta property="og:url" content={url} />
     <meta property="og:type" content={image ? 'article' : 'profile'} />
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'pt_BR'} />
-    <link rel="alternate" hreflang="pt-BR" href={urlPt} />
-    <link rel="alternate" hreflang="en" href={urlEn} />
-    <link rel="alternate" hreflang="x-default" href={urlPt} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {
+      !noindex && (
+        <>
+          <link rel="alternate" hreflang="pt-BR" href={urlPt} />
+          <link rel="alternate" hreflang="en" href={urlEn} />
+          <link rel="alternate" hreflang="x-default" href={urlPt} />
+        </>
+      )
+    }
     <meta property="og:image" content={imagemOg} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -113,7 +123,7 @@ const dados = {
         <a href={rota(lang, '/#trabalhos')}>{t.trabalhos}</a>
         <a href={rota(lang, '/sobre/')}>{t.sobre}</a>
         <a href={rota(lang, '/#contato')}>{t.contato}</a>
-        <a class="idioma" href={outraRota(Astro.url)} hreflang={lang === 'en' ? 'pt-BR' : 'en'} aria-label={t.trocarRotulo}>{t.trocar}</a>
+        {!noindex && <a class="idioma" href={outraRota(Astro.url)} hreflang={lang === 'en' ? 'pt-BR' : 'en'} aria-label={t.trocarRotulo}>{t.trocar}</a>}
       </nav>
     </header>
     <main id="conteudo">
