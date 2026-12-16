@@ -25,6 +25,12 @@ const CAMPOS_MODELO = ['capa', 'prazo', 'tituloServ', 'texto1', 'texto2', 'quadr
 let cfg = ler('kb-orc-cfg', clone(PADRAO));
 // v2: os modelos e o rascunho da v1 citavam o valor por hora
 let modelos = ler('kb-orc-modelos-v2', clone(MODELOS));
+// serviço novo no código entra no fim da lista já salva no navegador, sem mexer nos valores ajustados
+const completar = () => {
+  PADRAO.jobs.slice(cfg.jobs.length).forEach((j) => cfg.jobs.push(clone(j)));
+  MODELOS.slice(modelos.length).forEach((m) => modelos.push(clone(m)));
+};
+completar();
 const novoDoc = (s) => ({
   servico: s,
   cliente: '',
@@ -346,6 +352,7 @@ $('#importar').addEventListener('change', async (e) => {
     const d = JSON.parse(await arq.text());
     if (!d.cfg?.jobs || !d.modelos || !d.doc) throw new Error('formato');
     ({ cfg, modelos, doc } = d);
+    completar();
     gravar('kb-orc-cfg', cfg);
     gravar('kb-orc-modelos-v2', modelos);
     montarCalculadora();

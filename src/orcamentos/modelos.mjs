@@ -12,6 +12,7 @@ export const PADRAO = {
     ['Criação de papelaria', 1200],
     ['Mídia off', 1000],
     ['Criação de uniforme esportivo', 1800],
+    ['Criação de sites', 2000],
   ],
   factors: [
     ['mercado', 'Mercado', [['Capital / grande centro', 1.2], ['Interior / cidade média', 1.0], ['Cidade pequena', 0.85], ['Remoto / online', 0.9]], 1],
@@ -109,6 +110,14 @@ export const MODELOS = [
     'O desenho parte da identidade do time e segue o **molde da confecção** escolhida, para que a peça saia como foi aprovada.',
     'O **uniforme** é a marca do time em campo. Ele precisa ser reconhecido de longe e ficar bem em quem veste.',
     'Projeto de Criação de **Uniforme**',
+  ),
+  modelo(
+    'CRIAÇÃO DE SITE',
+    'Projeto de Site',
+    'A criação de um **site** toma por volta de =={prazo}==, do planejamento das páginas até o site publicado.',
+    'Antes do visual, defino com você **o que o visitante precisa encontrar** e em que ordem. O layout parte disso e segue a identidade da marca.',
+    'Um bom **site** mostra o essencial rápido e funciona bem no celular e no computador.',
+    'Projeto de Criação de **Site**',
   ),
 ];
 
