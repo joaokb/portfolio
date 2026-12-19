@@ -24,3 +24,7 @@
   Cache-Control: public, max-age=604800
 /og.png
   Cache-Control: public, max-age=86400
+
+# llms.txt: sem charset o navegador lê UTF-8 como Latin-1 e os acentos viram "Ã£"
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
